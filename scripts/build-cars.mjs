@@ -42,7 +42,7 @@ const cars = raw.map((r) => {
   const price = /^£[\d,]+$/.test(r.p) ? +r.p.replace(/[£,]/g, '') : null;
   const miles = 'miles' in x ? x.miles : parseMiles(title) ?? parseMiles(r.d);
   const [yy, mm] = r.i[0].split('/');
-  let listed = `${yy}-${mm}-15`;
+  let listed = `${yy}-${mm}-01`; // month of the first photo
   if (r.k === 1) listed = '2026-12-01'; // re-listed this month with photos from 2024
   const status = r.sold ? 'sold' : r.coming ? 'coming' : 'for-sale';
   const rand = rng(r.k + 7);

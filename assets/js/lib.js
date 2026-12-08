@@ -60,6 +60,8 @@ export const uid = (p = 'x') => p + Math.random().toString(36).slice(2, 8);
 // Only 3:2 photos (768x511) are known to have a 1536x1022 copy.
 export const big = (src) => (/-768x511\.jpg$/.test(src) ? src.replace(/-768x511\.jpg$/, '-1536x1022.jpg') : src);
 export const srcset = (src) => (/-768x511\.jpg$/.test(src) ? `${src} 768w, ${big(src)} 1536w` : undefined);
+// Small copy for thumbnails (320x213 exists for 3:2 photos).
+export const small = (src) => (/-768x511\.jpg$/.test(src) ? src.replace(/-768x511\.jpg$/, '-320x213.jpg') : src);
 export const thumb = (car) => {
   const s = car.images[0] || '';
   return /uksportscars\.com/.test(s) && car.status !== 'sold' ? s.replace(/-768x\d+\.jpg$/, '-549x348.jpg') : s;

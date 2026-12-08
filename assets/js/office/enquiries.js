@@ -1,5 +1,5 @@
 // Enquiries inbox: everything from the website's forms in one place.
-import { html, useState, useEffect, useRoute, navigate, carName, carUrl, fmtDate, todayISO, addDays, uid, toast, gbp, BUSINESS } from '../lib.js';
+import { html, small, useState, useEffect, useRoute, navigate, carName, carUrl, fmtDate, todayISO, addDays, uid, toast, gbp, BUSINESS } from '../lib.js';
 import { useStore, update, getState } from '../store.js';
 import { OTop } from './shell.js';
 import { Modal, Field } from '../public/ui.js';
@@ -83,7 +83,7 @@ export function Enquiries() {
             </div>
             <label class="field" style="width:150px"><span>Looked after by</span><select class="select" value=${e.assigned || ''} onChange=${(ev) => assign(ev.target.value)}><option value="">Nobody yet</option><option>Paul</option><option>Sam</option></select></label>
           </div>
-          ${car ? html`<a class="mini-car" href=${'/office/stock/' + car.id + '/'}><img src=${car.images[0]} alt="" /><div><b>${car.year || ''} ${carName(car)}</b><br /><span class="hint">${car.stockNo} · ${car.price ? gbp(car.price) : car.priceLabel} · ${car.status === 'for-sale' ? 'for sale' : car.status}</span></div></a>` : null}
+          ${car ? html`<a class="mini-car" href=${'/office/stock/' + car.id + '/'}><img src=${small(car.images[0])} alt="" /><div><b>${car.year || ''} ${carName(car)}</b><br /><span class="hint">${car.stockNo} · ${car.price ? gbp(car.price) : car.priceLabel} · ${car.status === 'for-sale' ? 'for sale' : car.status}</span></div></a>` : null}
           <div class="bubble">${e.message}</div>
           ${e.partex ? html`<div class="callout"><b>Part-exchange:</b> ${e.partex.car}${e.partex.miles ? ', ' + e.partex.miles + ' miles' : ''}</div>` : null}
           ${e.sell ? html`<div class="callout"><b>Selling:</b> ${e.sell.car}${e.sell.miles ? ', ' + e.sell.miles + ' miles' : ''} · ${e.sell.how} · ${e.sell.condition}</div>` : null}

@@ -1,4 +1,4 @@
-import { html, gbp, carName, fmtDate, todayISO, daysBetween, mondayOf, addDays } from '../lib.js';
+import { html, small, gbp, carName, fmtDate, todayISO, daysBetween, mondayOf, addDays } from '../lib.js';
 import { useStore } from '../store.js';
 import { OTop } from './shell.js';
 import { quoteTotals } from './quotedoc.js';
@@ -47,7 +47,7 @@ export function Dashboard() {
             ${newEnq.length ? newEnq.slice(0, 5).map((e) => {
               const car = carOf(e.carId);
               return html`<a class="li" href=${'/office/enquiries/?id=' + e.id}>
-                ${car ? html`<img src=${car.images[0]} alt="" />` : html`<span style="width:64px;height:43px;border-radius:4px;background:#f2efe4;display:grid;place-items:center;flex:none">✉</span>`}
+                ${car ? html`<img src=${small(car.images[0])} alt="" />` : html`<span style="width:64px;height:43px;border-radius:4px;background:#f2efe4;display:grid;place-items:center;flex:none">✉</span>`}
                 <span class="t"><b>${e.name}${car ? ' · ' + carName(car) : ''}</b><span>${ENQ_TYPES[e.type] || e.type} · ${fmtDate(e.at.slice(0, 10), { day: 'numeric', month: 'short' })} ${e.at.slice(11, 16)}</span></span>
                 <span class="pill gold">New</span>
               </a>`;
@@ -75,7 +75,7 @@ export function Dashboard() {
             ${viewings.length ? viewings.map((v) => {
               const car = carOf(v.carId);
               return html`<div class="li">
-                ${car ? html`<img src=${car.images[0]} alt="" />` : null}
+                ${car ? html`<img src=${small(car.images[0])} alt="" />` : null}
                 <span class="t"><b>${fmtDate(v.at.slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' })}, ${v.at.slice(11, 16)} · ${v.name}</b><span>${car ? carName(car) : ''} · ${v.kind}</span></span>
               </div>`;
             }) : html`<p class="hint">No viewings booked.</p>`}
@@ -83,11 +83,11 @@ export function Dashboard() {
         </div>
         <div class="o-card">
           <h2>Most viewed online <span class="pill grey">this month</span></h2>
-          <div class="list">${mostViewed.map((c) => html`<a class="li" href=${'/office/stock/' + c.id + '/'}><img src=${c.images[0]} alt="" /><span class="t"><b>${carName(c)}</b><span>${c.views} views · ${gbp(c.price)}</span></span></a>`)}</div>
+          <div class="list">${mostViewed.map((c) => html`<a class="li" href=${'/office/stock/' + c.id + '/'}><img src=${small(c.images[0])} alt="" /><span class="t"><b>${carName(c)}</b><span>${c.views} views · ${gbp(c.price)}</span></span></a>`)}</div>
         </div>
         <div class="o-card">
           <h2>Longest in stock</h2>
-          <div class="list">${longest.map(({ c, d }) => html`<a class="li" href=${'/office/stock/' + c.id + '/'}><img src=${c.images[0]} alt="" /><span class="t"><b>${carName(c)}</b><span>${d} days · ${gbp(c.price)}</span></span></a>`)}</div>
+          <div class="list">${longest.map(({ c, d }) => html`<a class="li" href=${'/office/stock/' + c.id + '/'}><img src=${small(c.images[0])} alt="" /><span class="t"><b>${carName(c)}</b><span>${d} days · ${gbp(c.price)}</span></span></a>`)}</div>
         </div>
         <p class="hint">Costs, days in stock, views, customers, quotes and jobs are made up for the demo. The cars, photos and prices are from your website.</p>
       </div>

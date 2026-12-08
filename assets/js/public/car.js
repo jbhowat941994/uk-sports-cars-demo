@@ -1,4 +1,4 @@
-import { html, useState, useEffect, carName, carUrl, priceText, miles, big, srcset, toast, BUSINESS, CATS } from '../lib.js';
+import { html, useState, useEffect, carName, carUrl, priceText, miles, big, small, srcset, toast, BUSINESS, CATS } from '../lib.js';
 import { useStore, decorated, carBySlug, sortNewest } from '../store.js';
 import { Badges, CarCard, Modal } from './ui.js';
 import { EnquiryForm, ViewingForm } from './forms.js';
@@ -37,7 +37,7 @@ function Gallery({ car }) {
       <button class="nav-arrow r" aria-label="Next photo" onClick=${(e) => { e.stopPropagation(); go(1); }}>›</button>` : null}
       <span class="count">${i + 1} / ${car.photos > n ? car.photos : n}</span>
     </div>
-    ${n > 1 ? html`<div class="thumbs">${imgs.slice(0, 12).map((src, j) => html`<button aria-label=${'Photo ' + (j + 1)} aria-current=${i === j} onClick=${() => setI(j)}><img src=${src} alt="" loading="lazy" /></button>`)}</div>` : null}
+    ${n > 1 ? html`<div class="thumbs">${imgs.slice(0, 12).map((src, j) => html`<button aria-label=${'Photo ' + (j + 1)} aria-current=${i === j} onClick=${() => setI(j)}><img src=${small(src)} alt="" loading="lazy" /></button>`)}</div>` : null}
     ${car.photos > n ? html`<p class="more-photos">Showing ${n} of the ${car.photos} photos on the current listing. The full set comes across when your stock moves over.</p>` : null}
     ${open ? html`<div class="lightbox" role="dialog" aria-label="Photos" onClick=${(e) => e.target === e.currentTarget && setOpen(false)}>
       <button class="x" aria-label="Close" onClick=${() => setOpen(false)}>×</button>

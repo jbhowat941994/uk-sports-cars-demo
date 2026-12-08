@@ -1,5 +1,5 @@
 // Stock system: list, the car editor (listing, costs, adverts, history) and Add a car.
-import { html, useState, useEffect, useRef, useRoute, navigate, gbp, carName, carUrl, fmtDate, todayISO, daysBetween, uid, toast, shrinkImage, parseTitle, slugify, miles, CATS, BUSINESS } from '../lib.js';
+import { html, small, useState, useEffect, useRef, useRoute, navigate, gbp, carName, carUrl, fmtDate, todayISO, daysBetween, uid, toast, shrinkImage, parseTitle, slugify, miles, CATS, BUSINESS } from '../lib.js';
 import { useStore, update, getState } from '../store.js';
 import { OTop, CarStatus, STATUS } from './shell.js';
 import { CarCard, Modal, Field, Switch } from '../public/ui.js';
@@ -58,13 +58,13 @@ export function StockList() {
           ${rows.map((c) => {
             const m = marginOf(c, c.status === 'sold' ? c.soldPrice || c.price : c.price);
             return html`<tr class="click" onClick=${() => navigate('/office/stock/' + c.id + '/')}>
-              <td><div class="carcell"><img src=${c.images[0]} alt="" loading="lazy" /><div><b>${c.year || ''} ${carName(c)}</b><span>${c.stockNo}${c.cameHome ? ' · came home' : ''}</span></div></div></td>
+              <td><div class="carcell"><img src=${small(c.images[0])} alt="" loading="lazy" /><div><b>${c.year || ''} ${carName(c)}</b><span>${c.stockNo}${c.cameHome ? ' · came home' : ''}</span></div></div></td>
               <td><${CarStatus} s=${c.status} /></td>
               <td class="num">${c.price ? gbp(c.price) : c.priceLabel || '—'}</td>
               <td class="num">${gbp(c.cost)}</td>
               <td class="num">${gbp(prepTotal(c))}</td>
               <td class=${'num ' + (m > 0 ? 'pos' : m < 0 ? 'neg' : '')}>${m == null ? '—' : gbp(m)}${m && (c.price || c.soldPrice) ? html`<br /><small>${Math.round((m / (c.status === 'sold' ? c.soldPrice || c.price : c.price)) * 100)}%</small>` : null}</td>
-              <td class="num">${c.status === 'sold' ? '—' : daysBetween(c.listed, today) + ' days'}</td>
+              <td class="num">${c.status === 'sold' ? '—' : Math.max(0, daysBetween(c.listed, today)) + ' days'}</td>
               <td><div class="ads">${PORTALS.map(([k, ab, name]) => html`<span class=${c.sites?.[k] ? 'on' : ''} title=${name + (c.sites?.[k] ? ': on' : ': off')}>${ab}</span>`)}</div></td>
               <td class="num">${c.views || 0}</td>
             </tr>`;
