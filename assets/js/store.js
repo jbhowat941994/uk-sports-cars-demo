@@ -3,14 +3,14 @@ import { useState, useEffect } from './lib.js';
 import { makeSeed } from './seed.js';
 import { toast } from './lib.js';
 
-const KEY = 'uksc-demo-v1';
+const KEY = 'uksc-demo-v2';
 let state;
 try {
   state = JSON.parse(localStorage.getItem(KEY) || 'null');
 } catch (e) {
   state = null;
 }
-if (!state || state.version !== 1) state = makeSeed();
+if (!state || state.version !== 2) state = makeSeed();
 
 const subs = new Set();
 function persist() {

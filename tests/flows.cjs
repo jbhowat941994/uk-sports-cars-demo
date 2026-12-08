@@ -41,6 +41,45 @@ const check = async (name, fn) => { await fn(); passed++; console.log('  ✓', n
       assert.match(await page.locator('.buybox .price').textContent(), /£39,995/);
     });
 
+    await check('Car pages link to their real eBay listing', async () => {
+      await go('/view/lotus-esprit-turbo-s4s-1995-norfolk-mustard-yellow-with-raven-leather-interior-and-factory-air-conditioning/');
+      assert.equal(await page.getByRole('link', { name: /See it on eBay/ }).getAttribute('href'), 'https://www.ebay.co.uk/itm/940127275430');
+      await go('/view/lotus-elan-s1-1964-early-elan-s1-with-a-bourne-plastics-ltd-body-shell/');
+      assert.equal(await page.getByRole('link', { name: /See it on eBay/ }).count(), 0);
+    });
+
+    await check('Stock filter finds the cars not yet on eBay', async () => {
+      await go('/office/stock/');
+      await page.getByLabel('eBay').selectOption('no-ebay');
+      assert.equal(await page.locator('tbody tr').count(), 3);
+      await page.getByLabel('eBay').selectOption('ebay');
+      assert.equal(await page.locator('tbody tr').count(), 38);
+    });
+
+    await check('Pasting a messy eBay link tidies it and shows it on the car page', async () => {
+      await go('/office/stock/c1/');
+      await page.getByRole('tab', { name: 'Adverts' }).click();
+      const box = page.getByLabel('eBay listing link');
+      await box.fill('https://www.pistonheads.com/buy/listing/123');
+      await box.press('Enter');
+      await page.getByRole('alert').filter({ hasText: 'isn’t on eBay' }).waitFor();
+      await box.fill('ebay.co.uk/itm/Lotus-Elan-S1-1964-Bourne/123456789012?hash=item1c&var=0');
+      await box.press('Enter');
+      await page.getByText('eBay item 123456789012').waitFor();
+      assert.equal(await box.inputValue(), 'https://www.ebay.co.uk/itm/123456789012');
+      await go('/view/lotus-elan-s1-1964-early-elan-s1-with-a-bourne-plastics-ltd-body-shell/');
+      assert.equal(await page.getByRole('link', { name: /See it on eBay/ }).getAttribute('href'), 'https://www.ebay.co.uk/itm/123456789012');
+    });
+
+    await check('Advert links can be hidden from car pages in Settings', async () => {
+      await go('/office/settings/');
+      await page.getByRole('switch', { name: 'Show advert links on car pages' }).uncheck();
+      await go('/view/lotus-esprit-turbo-s4s-1995-norfolk-mustard-yellow-with-raven-leather-interior-and-factory-air-conditioning/');
+      assert.equal(await page.getByRole('link', { name: /See it on eBay/ }).count(), 0);
+      await go('/office/settings/');
+      await page.getByRole('switch', { name: 'Show advert links on car pages' }).check();
+    });
+
     await check('Enquiry from a car page lands in the back office', async () => {
       await go('/view/lotus-esprit-hc-1987-monaco-white-with-full-navy-blue-leather/');
       await page.getByRole('button', { name: 'Enquire about this car' }).click();
@@ -69,7 +108,7 @@ const check = async (name, fn) => { await fn(); passed++; console.log('  ✓', n
       await page.getByText(/Viewer Person/).first().waitFor();
     });
 
-    await check('Add a car: headline is read, photo added, car goes live at the top', async () => {
+    await check('Add a car: headline is read, photo and eBay item number added, car goes live at the top', async () => {
       await go('/office/add/');
       await page.getByLabel(/1\. Headline/).fill('Lotus Elan Sprint DHC, 1971. Carnival Red. 41,500 miles.');
       await page.getByText('41,500 miles').first().waitFor();
@@ -77,6 +116,10 @@ const check = async (name, fn) => { await fn(); passed++; console.log('  ✓', n
       await page.locator('.dropzone input[type=file]').setInputFiles('tests/fixture-car.jpg');
       await page.locator('.photo-grid .pg img').first().waitFor();
       await page.getByLabel(/4\. Description/).fill('A lovely Sprint, new to the demo.');
+      const eb = page.getByLabel('eBay listing link');
+      await eb.fill('278400000123');
+      await eb.press('Enter');
+      assert.equal(await eb.inputValue(), 'https://www.ebay.co.uk/itm/278400000123');
       await page.getByRole('button', { name: 'Publish to website' }).click();
       await page.getByRole('heading', { name: 'It’s live' }).waitFor();
       await go('/showroom/');
@@ -86,6 +129,7 @@ const check = async (name, fn) => { await fn(); passed++; console.log('  ✓', n
       assert.match(await first.textContent(), /Just in/i);
       await first.click();
       await page.getByRole('heading', { name: /1971 Lotus Elan Sprint DHC/ }).waitFor();
+      assert.equal(await page.getByRole('link', { name: /See it on eBay/ }).getAttribute('href'), 'https://www.ebay.co.uk/itm/278400000123');
     });
 
     await check('Mark as sold keeps the car on the website as Sold', async () => {

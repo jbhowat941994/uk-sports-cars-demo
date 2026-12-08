@@ -122,6 +122,7 @@ export function makeSeed() {
     hours: ['Monday to Friday, 8.30am to 5.30pm', 'Saturday and Sunday, closed', 'Viewing by appointment'],
     notice: { show: true, text: 'Viewing by appointment over Christmas. Call 01227 728190 to arrange a time.' },
     heroCar: 'c3',
+    showAdvertLinks: true,
     labourRate: 75,
     vatRate: 20,
     deposit: 1000,
@@ -130,7 +131,7 @@ export function makeSeed() {
   };
 
   return {
-    version: 1,
+    version: 2,
     created: today,
     cars: CARS.map((c) => ({ ...c, log: [] })),
     customers,

@@ -91,6 +91,7 @@ export function SiteFooter() {
               <li><a href="/stories/">Stories</a></li>
               <li><a href="/selling-your-car/">Cars wanted</a></li>
               <li><a href="/overseas/">Worldwide delivery</a></li>
+              <li><a href=${BUSINESS.ebayShowroom} target="_blank" rel="noopener">Our eBay showroom</a></li>
             </ul>
           </div>
         </div>

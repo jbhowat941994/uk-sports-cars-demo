@@ -122,6 +122,11 @@ export function Settings() {
           ${st.hours.map((h, i) => html`<input class="input" aria-label=${'Hours line ' + (i + 1)} value=${h} onChange=${(e) => set((x) => (x.hours[i] = e.target.value), 'Hours updated everywhere on the website')} />`)}
         </div>
         <div class="o-card o-form">
+          <h2>Advert links</h2>
+          <div class="toggle"><span>Show “See it on eBay” and other advert links on car pages</span><${Switch} label="Show advert links on car pages" checked=${st.showAdvertLinks !== false} onChange=${(v) => set((x) => (x.showAdvertLinks = v), v ? 'Advert links shown on car pages' : 'Advert links hidden on car pages')} /></div>
+          <p class="hint" style="margin:0">Add a car’s links on its Adverts tab in Stock.</p>
+        </div>
+        <div class="o-card o-form">
           <h2>Home page</h2>
           <${Field} label="Car in the big photo at the top"><select class="select" value=${st.heroCar} onChange=${(e) => set((x) => (x.heroCar = e.target.value), 'Home page photo changed')}>${forSale.map((c) => html`<option value=${c.id}>${c.year || ''} ${carName(c)}</option>`)}</select><//>
         </div>

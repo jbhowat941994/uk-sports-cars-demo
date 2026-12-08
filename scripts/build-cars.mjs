@@ -32,6 +32,14 @@ function rng(seed) { let s = seed * 9301 + 49297; return () => { s = (s * 9301 +
 const UP = 'https://www.uksportscars.com/wp-content/uploads/';
 // Fixes where the parser picks up the wrong number.
 const FIX = { 27: { miles: null }, 33: { miles: null }, 16: { year: 2006 } };
+// eBay item numbers from their eBay Motors Pro showroom (showroom.ebaymotorspro.co.uk/UK-Sports-Cars), 8 Dec 2026.
+const EBAY = {
+  0: '940144791179', 2: '940141879628', 3: '940127275430', 4: '940127084143', 5: '940124766633', 6: '940108414816', 7: '940102463826', 8: '940097300409',
+  9: '940086124216', 10: '940078440407', 11: '940153586851', 12: '940067681717', 13: '940062501729', 14: '940030874714', 15: '940018038950', 16: '940014133894',
+  17: '278405407767', 18: '278405059756', 19: '278395578428', 20: '278358826687', 21: '278352009419', 22: '278301717363', 23: '278298898238', 24: '278298638679',
+  25: '278272272730', 26: '278172076634', 28: '277936640891', 29: '277912461404', 30: '278230872165', 31: '277840132332', 32: '277784938062', 33: '277776970825',
+  34: '277770762972', 35: '277770722922', 37: '940102479058', 39: '278359330039', 40: '278359272164', 41: '278358778338',
+};
 // Cars the listings say UK Sports Cars sold before and have bought back.
 const CAME_HOME = new Set([1, 2, 4, 23, 35, 36, 37, 39]);
 const cars = raw.map((r) => {
@@ -55,7 +63,8 @@ const cars = raw.map((r) => {
         ...(rand() > 0.7 ? [{ item: 'Paint touch-ins (body shop)', amount: Math.round((200 + rand() * 500) / 5) * 5 }] : []),
       ]
     : [];
-  const sites = { website: true, pistonheads: rand() > 0.25, carandclassic: rand() > 0.2, ebay: rand() > 0.55, cazoo: rand() > 0.45 };
+  const sites = { website: true, pistonheads: rand() > 0.25, carandclassic: rand() > 0.2, ebay: !!EBAY[r.k], cazoo: rand() > 0.45 };
+  const links = EBAY[r.k] ? { ebay: `https://www.ebay.co.uk/itm/${EBAY[r.k]}` } : {};
   return {
     id: `c${r.k}`,
     stockNo: `UKSC-${String(2000 + 50 - r.k).padStart(4, '0')}`,
@@ -87,6 +96,7 @@ const cars = raw.map((r) => {
     cost,
     prep,
     sites,
+    links,
     views: Math.round(40 + rand() * 900),
     order: r.k,
   };

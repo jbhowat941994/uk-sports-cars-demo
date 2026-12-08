@@ -97,7 +97,7 @@ export function Sales() {
             <li>Finance available through our partner</li>
             <li>Delivery anywhere in the UK, and worldwide</li>
           </ul>
-          <a class="btn btn-gold" href="/showroom/">Browse all ${live.length} cars</a>
+          <div class="btn-row"><a class="btn btn-gold" href="/showroom/">Browse all ${live.length} cars</a><a class="btn btn-line" style="color:var(--g800)" href=${BUSINESS.ebayShowroom} target="_blank" rel="noopener">Our eBay showroom ↗</a></div>
         </div>
         <div>
           <ol class="steps" style="grid-template-columns:1fr 1fr">

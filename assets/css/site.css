@@ -599,3 +599,14 @@ table.t tfoot td { font-weight: 700; background: #fafbf8; border-top: 2px solid 
 .select, .input { max-width: 100%; }
 .list > *, .li { min-width: 0; }
 @media (max-width: 640px) { .qdoc .qh { flex-wrap: wrap; } .qdoc .qh .qno { text-align: left; } .qdoc .qh .wm { font-size: 22px; } .qdoc .to { grid-template-columns: 1fr; } }
+/* eBay and advert links */
+.btn-ebay { background: #fff; color: #1b2a20; border-color: var(--line-2); text-transform: none; letter-spacing: .02em; font-size: 17px; }
+.btn-ebay:hover { border-color: var(--g700); background: var(--paper); }
+.also-on { font-size: 14.5px; color: var(--muted); margin: 0; text-align: center; }
+.advert { border-bottom: 1px solid #eef0eb; padding-bottom: 12px; margin-bottom: 4px; }
+.listing-link { display: grid; gap: 4px; }
+.ll-row { display: flex; gap: 6px; align-items: center; }
+.ll-row .input { flex: 1; min-width: 0; }
+.ll-err { color: var(--red); font-size: 13.5px; }
+.ads a.link-ad { font-size: 11px; font-weight: 700; width: 26px; text-align: center; padding: 2px 0; border-radius: 3px; background: var(--gold); color: var(--g950); text-decoration: none; }
+.ads a.link-ad:hover { background: var(--gold-2); }

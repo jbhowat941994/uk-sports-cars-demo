@@ -129,4 +129,37 @@ export const BUSINESS = {
   facebook: 'https://www.facebook.com/UKSC1',
   instagram: 'https://www.instagram.com/uk_sports_cars/',
   google: 'https://maps.app.goo.gl/cjck6nT5zY4Jwqtt6',
+  ebayShowroom: 'https://showroom.ebaymotorspro.co.uk/UK-Sports-Cars',
 };
+
+// Advert sites. A listing link can be pasted in any form; eBay also takes just the item number.
+export const PORTAL_SITES = {
+  ebay: { name: 'eBay', hosts: /(^|\.)ebay\.(co\.uk|com|ie)$/i, hint: 'Paste the eBay link, or just the item number' },
+  pistonheads: { name: 'PistonHeads', hosts: /(^|\.)pistonheads\.com$/i, hint: 'Paste the PistonHeads advert link' },
+  carandclassic: { name: 'Car & Classic', hosts: /(^|\.)carandclassic\.com$/i, hint: 'Paste the Car & Classic advert link' },
+  cazoo: { name: 'Cazoo', hosts: /(^|\.)(cazoo\.co\.uk|motors\.co\.uk)$/i, hint: 'Paste the Cazoo or Motors advert link' },
+};
+export function parseListing(portal, input) {
+  const raw = String(input || '').trim();
+  if (!raw) return { url: null };
+  const site = PORTAL_SITES[portal];
+  if (portal === 'ebay') {
+    const bare = raw.replace(/[\s#]/g, '');
+    if (/^\d{9,14}$/.test(bare)) return { url: `https://www.ebay.co.uk/itm/${bare}`, id: bare };
+  }
+  let u;
+  try {
+    u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw);
+  } catch (e) {
+    return { error: `That doesn’t look like a link. ${site.hint}.` };
+  }
+  if (!site.hosts.test(u.hostname)) return { error: `That link isn’t on ${site.name}. ${site.hint}.` };
+  if (portal === 'ebay') {
+    const m = u.pathname.match(/\/itm\/(?:[^/]*\/)?(\d{9,14})/) || u.search.match(/[?&](?:item|itm)=(\d{9,14})/);
+    if (!m) return { error: 'That eBay link doesn’t point at a listing. Open the car’s listing on eBay and copy its link.' };
+    return { url: `https://www.ebay.co.uk/itm/${m[1]}`, id: m[1] };
+  }
+  u.hash = '';
+  return { url: u.toString() };
+}
+export const ebayId = (url) => (String(url || '').match(/\/itm\/(\d+)/) || [])[1] || null;

@@ -1,5 +1,5 @@
 // Stock system: list, the car editor (listing, costs, adverts, history) and Add a car.
-import { html, small, useState, useEffect, useRef, useRoute, navigate, gbp, carName, carUrl, fmtDate, todayISO, daysBetween, uid, toast, shrinkImage, parseTitle, slugify, miles, CATS, BUSINESS } from '../lib.js';
+import { html, small, useState, useEffect, useRef, useRoute, navigate, gbp, carName, carUrl, fmtDate, todayISO, daysBetween, uid, toast, shrinkImage, parseTitle, slugify, miles, CATS, BUSINESS, PORTAL_SITES, parseListing, ebayId } from '../lib.js';
 import { useStore, update, getState } from '../store.js';
 import { OTop, CarStatus, STATUS } from './shell.js';
 import { CarCard, Modal, Field, Switch } from '../public/ui.js';
@@ -7,9 +7,9 @@ import { JOB_TYPES } from './workshop.js';
 
 export const PORTALS = [
   ['website', 'W', 'Your website'],
+  ['ebay', 'eB', 'eBay Motors'],
   ['pistonheads', 'PH', 'PistonHeads'],
   ['carandclassic', 'C&C', 'Car & Classic'],
-  ['ebay', 'eB', 'eBay Motors'],
   ['cazoo', 'Cz', 'Cazoo / Motors'],
 ];
 
@@ -30,6 +30,7 @@ export function StockList() {
   const { query } = useRoute();
   const tab = query.get('tab') || 'live';
   const [q, setQ] = useState('');
+  const [ad, setAd] = useState('all');
   const today = todayISO();
   const groups = {
     live: ['For sale', (c) => c.status === 'for-sale' || c.status === 'reserved'],
@@ -40,11 +41,13 @@ export function StockList() {
   const rows = s.cars
     .filter(groups[tab][1])
     .filter((c) => !q || (c.title + c.stockNo).toLowerCase().includes(q.toLowerCase()))
+    .filter((c) => ad === 'all' || (ad === 'ebay' ? !!c.links?.ebay : !c.links?.ebay))
     .sort((a, b) => a.order - b.order);
   const sum = (fn) => rows.reduce((a, c) => a + (fn(c) || 0), 0);
   return html`
     <${OTop} title="Stock" sub="Every car, what it cost, what it’s earning, and where it’s advertised">
       <input class="input" style="width:220px" type="search" placeholder="Search stock" value=${q} onInput=${(e) => setQ(e.target.value)} aria-label="Search stock" />
+      <select class="select" style="width:auto" aria-label="eBay" value=${ad} onChange=${(e) => setAd(e.target.value)}><option value="all">All cars</option><option value="ebay">On eBay</option><option value="no-ebay">Not on eBay yet</option></select>
       <button class="btn btn-sm btn-line" onClick=${() => exportCSV(s.cars)}>Download spreadsheet</button>
       <a class="btn btn-sm btn-gold" href="/office/add/">+ Add a car</a>
     <//>
@@ -65,7 +68,12 @@ export function StockList() {
               <td class="num">${gbp(prepTotal(c))}</td>
               <td class=${'num ' + (m > 0 ? 'pos' : m < 0 ? 'neg' : '')}>${m == null ? '—' : gbp(m)}${m && (c.price || c.soldPrice) ? html`<br /><small>${Math.round((m / (c.status === 'sold' ? c.soldPrice || c.price : c.price)) * 100)}%</small>` : null}</td>
               <td class="num">${c.status === 'sold' ? '—' : Math.max(0, daysBetween(c.listed, today)) + ' days'}</td>
-              <td><div class="ads">${PORTALS.map(([k, ab, name]) => html`<span class=${c.sites?.[k] ? 'on' : ''} title=${name + (c.sites?.[k] ? ': on' : ': off')}>${ab}</span>`)}</div></td>
+              <td><div class="ads">${PORTALS.map(([k, ab, name]) => {
+                const link = k === 'website' ? (c.status !== 'sold' ? carUrl(c) : null) : c.links?.[k];
+                return link
+                  ? html`<a class="on link-ad" href=${link} target="_blank" rel="noopener" title=${'Open the ' + name + ' listing'} onClick=${(e) => e.stopPropagation()}>${ab}</a>`
+                  : html`<span class=${c.sites?.[k] ? 'on' : ''} title=${name + (c.sites?.[k] ? ': on, no link yet' : ': off')}>${ab}</span>`;
+              })}</div></td>
               <td class="num">${c.views || 0}</td>
             </tr>`;
           })}
@@ -73,7 +81,7 @@ export function StockList() {
         <tfoot><tr><td>${rows.length} cars</td><td></td><td class="num">${gbp(sum((c) => c.price))}</td><td class="num">${gbp(sum((c) => c.cost))}</td><td class="num">${gbp(sum(prepTotal))}</td><td class="num">${gbp(sum((c) => marginOf(c)))}</td><td></td><td></td><td></td></tr></tfoot>
       </table>
     </div>
-    <p class="hint" style="margin-top:10px">Costs, prep, days in stock and views are made up for the demo. Click any car to edit it.</p>`;
+    <p class="hint" style="margin-top:10px">Click a highlighted badge to open that listing; the eBay links are your real eBay listings. Costs, prep, days in stock, views and the other advert flags are made up for the demo. Click any car to edit it.</p>`;
 }
 
 function exportCSV(cars) {
@@ -221,22 +229,57 @@ function advertText(car, portal) {
   return `${car.title}\nPrice: ${car.price ? gbp(car.price) : 'POA'}\n\n${facts}\n\n${car.desc}${tail}`;
 }
 
+// Paste a listing link (or an eBay item number); it is tidied up and saved on blur, Enter or paste.
+export function ListingLink({ portal, value, onSave, compact }) {
+  const site = PORTAL_SITES[portal];
+  const [v, setV] = useState(value || '');
+  const [err, setErr] = useState(null);
+  useEffect(() => { setV(value || ''); setErr(null); }, [value]);
+  const commit = (text) => {
+    const r = parseListing(portal, text);
+    if (r.error) { setErr(r.error); return; }
+    setErr(null);
+    if ((r.url || null) !== (value || null)) onSave(r.url);
+    setV(r.url || '');
+  };
+  return html`<div class="listing-link">
+    <div class="ll-row">
+      <input class="input" aria-label=${site.name + ' listing link'} placeholder=${site.hint} value=${v}
+        onInput=${(e) => { setV(e.target.value); setErr(null); }} onBlur=${(e) => commit(e.target.value)}
+        onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(e.target.value); } }}
+        onPaste=${(e) => setTimeout(() => commit(e.target.value), 0)} />
+      ${value ? html`<a class="btn btn-sm btn-line" href=${value} target="_blank" rel="noopener">Open ↗</a><button class="btn btn-sm btn-ghost" aria-label=${'Remove the ' + site.name + ' link'} onClick=${() => { onSave(null); setV(''); }}>Remove</button>` : null}
+    </div>
+    ${err ? html`<div class="ll-err" role="alert">${err}</div>` : !compact && value && portal === 'ebay' ? html`<div class="hint">eBay item ${ebayId(value)}. Shown as “See it on eBay” on the car’s page.</div>` : null}
+  </div>`;
+}
+
 function AdvertsTab({ car }) {
   const [shown, setShown] = useState(null);
   const copy = async (k) => {
     try { await navigator.clipboard.writeText(advertText(car, k)); toast('Advert copied, ready to paste'); } catch (e) { setShown(k); }
   };
+  const saveLink = (k, name) => (url) => updateCar(car.id, (c) => {
+    c.links = { ...(c.links || {}), [k]: url || undefined };
+    if (!url) delete c.links[k];
+    if (url) c.sites = { ...c.sites, [k]: true };
+    c.log = [...(c.log || []), { date: todayISO(), text: url ? `${name} link added` : `${name} link removed` }];
+  }, url ? `${name} link saved. It shows on the car’s page.` : `${name} link removed`);
   return html`<div class="editor">
     <div class="o-card">
       <h2>Where it’s advertised</h2>
-      ${PORTALS.map(([k, ab, name]) => html`<div class="toggle">
-        <span><b>${name}</b><br /><span class="hint">${k === 'website' ? 'Live the moment you save' : car.sites?.[k] ? 'Listed' : 'Not listed'}</span></span>
-        <span class="btn-row" style="align-items:center">
-          ${k !== 'website' ? html`<button class="btn btn-sm btn-ghost" onClick=${() => copy(k)}>Copy advert</button>` : null}
-          <${Switch} label=${name} checked=${!!car.sites?.[k]} onChange=${(v) => updateCar(car.id, (c) => (c.sites = { ...c.sites, [k]: v }), `${name}: ${v ? 'on' : 'off'}`)} />
-        </span>
+      <div class="toggle"><span><b>Your website</b><br /><span class="hint">${car.status === 'sold' ? 'Shown in Cars we’ve sold' : 'Live the moment you save'}</span></span><a class="btn btn-sm btn-ghost" href=${carUrl(car)}>View</a></div>
+      ${PORTALS.filter(([k]) => k !== 'website').map(([k, , name]) => html`<div class="advert">
+        <div class="toggle" style="border:0;padding-bottom:6px">
+          <span><b>${name}</b><br /><span class="hint">${car.links?.[k] ? 'Listed, with a link' : car.sites?.[k] ? 'Listed, no link yet' : 'Not listed'}</span></span>
+          <span class="btn-row" style="align-items:center">
+            <button class="btn btn-sm btn-ghost" onClick=${() => copy(k)}>Copy advert</button>
+            <${Switch} label=${name} checked=${!!car.sites?.[k]} onChange=${(v) => updateCar(car.id, (c) => (c.sites = { ...c.sites, [k]: v }), `${name}: ${v ? 'on' : 'off'}`)} />
+          </span>
+        </div>
+        <${ListingLink} portal=${k} value=${car.links?.[k]} onSave=${saveLink(k, PORTAL_SITES[k].name)} />
       </div>`)}
-      <p class="hint" style="margin-top:12px">“Copy advert” writes the listing in the right shape for each site, so you only ever type it once. Where a site accepts a stock feed, we can send your cars to it automatically.</p>
+      <p class="hint" style="margin-top:12px">Paste the link once you’ve listed the car. “Copy advert” writes the listing in the right shape for each site, so you only type it once. Where a site accepts a stock feed, we can send your cars to it automatically.</p>
     </div>
     <div class="o-card">
       <h2>Advert text</h2>
@@ -311,6 +354,7 @@ export function CarEditor({ id }) {
     <div class="hint" style="margin-bottom:8px"><a class="link" href="/office/stock/">← Stock</a></div>
     <${OTop} title=${`${car.year || ''} ${carName(car)}`} sub=${html`${car.stockNo} · <${CarStatus} s=${car.status} /> · ${car.price ? gbp(car.price) : car.priceLabel || ''}`}>
       <a class="btn btn-sm btn-line" href=${carUrl(car)}>View on website</a>
+      ${car.links?.ebay ? html`<a class="btn btn-sm btn-line" href=${car.links.ebay} target="_blank" rel="noopener">On eBay ↗</a>` : html`<button class="btn btn-sm btn-ghost" onClick=${() => setTab('adverts')}>+ eBay link</button>`}
       ${car.status === 'for-sale' ? html`<button class="btn btn-sm btn-line" onClick=${() => setStatus('reserved', 'Marked as reserved')}>Reserve</button>` : null}
       ${car.status === 'reserved' ? html`<button class="btn btn-sm btn-line" onClick=${() => setStatus('for-sale', 'Back on sale')}>Un-reserve</button>` : null}
       ${car.status === 'coming' || car.status === 'draft' ? html`<button class="btn btn-sm btn-gold" onClick=${() => setStatus('for-sale', 'Put on sale')}>Put on sale</button>` : null}
@@ -329,6 +373,7 @@ export function AddCar() {
   const started = useRef(Date.now());
   const [d, setD] = useState({ title: '', price: '', desc: '', cost: '', images: [], colour: '', gearbox: '', engine: '', known: '' });
   const [sites, setSites] = useState({ website: true, pistonheads: true, carandclassic: true, ebay: false, cazoo: false });
+  const [ebay, setEbay] = useState(null);
   const [more, setMore] = useState(false);
   const [done, setDone] = useState(null);
   const p = parseTitle(d.title);
@@ -346,7 +391,7 @@ export function AddCar() {
         id, stockNo: 'UKSC-' + String(2051 + st.cars.length).padStart(4, '0'), slug, title: d.title.trim(), make: p.make || 'Other', model: p.model || d.title, year: p.year, price: num(d.price),
         priceLabel: num(d.price) ? null : 'Price on request', miles: p.miles, colour: d.colour || null, gearbox: d.gearbox || null, engine: d.engine || null, cat: p.cat, status,
         listed: todayISO(), desc: d.desc, short: false, truncated: false, photos: d.images.length, images: d.images, known: d.known || null, cameHome: !!d.known, restored: false,
-        cost: num(d.cost), prep: [], sites: { ...sites, website: status === 'for-sale' }, views: 0, order: minOrder, log: [{ date: todayISO(), text: status === 'for-sale' ? 'Added and published' : 'Added as coming soon' }],
+        cost: num(d.cost), prep: [], sites: { ...sites, ebay: sites.ebay || !!ebay, website: status === 'for-sale' }, links: ebay ? { ebay } : {}, views: 0, order: minOrder, log: [{ date: todayISO(), text: status === 'for-sale' ? 'Added and published' : 'Added as coming soon' }],
       });
     });
     setDone({ id, slug, status, secs });
@@ -360,7 +405,7 @@ export function AddCar() {
           <div class="btn-row">
             <a class="btn btn-gold" href=${'/view/' + done.slug + '/'}>See it on the website</a>
             <a class="btn btn-line" href=${'/office/stock/' + done.id + '/'}>Edit, costs and adverts</a>
-            <button class="btn btn-ghost" onClick=${() => { setDone(null); setD({ title: '', price: '', desc: '', cost: '', images: [], colour: '', gearbox: '', engine: '', known: '' }); started.current = Date.now(); }}>Add another</button>
+            <button class="btn btn-ghost" onClick=${() => { setDone(null); setD({ title: '', price: '', desc: '', cost: '', images: [], colour: '', gearbox: '', engine: '', known: '' }); setEbay(null); started.current = Date.now(); }}>Add another</button>
           </div>
         </div>
         ${car ? html`<div class="preview-card"><${CarCard} car=${{ ...car, justIn: true }} /></div>` : null}
@@ -402,6 +447,11 @@ export function AddCar() {
         <div class="o-card">
           <h2>Also advertise on</h2>
           ${PORTALS.filter(([k]) => k !== 'website').map(([k, , name]) => html`<div class="toggle"><span>${name}</span><${Switch} label=${name} checked=${sites[k]} onChange=${(v) => setSites({ ...sites, [k]: v })} /></div>`)}
+          <div style="margin-top:12px">
+            <div style="font-weight:600;font-size:15px;margin-bottom:6px">Already on eBay? <span class="hint" style="font-weight:400">Optional</span></div>
+            <${ListingLink} portal="ebay" value=${ebay} onSave=${(url) => { setEbay(url); if (url) setSites((x) => ({ ...x, ebay: true })); }} />
+            <p class="hint" style="margin:6px 0 0">Add the other sites’ links later on the car’s Adverts tab.</p>
+          </div>
         </div>
         <div class="btn-row"><button class="btn btn-gold" onClick=${() => publish('for-sale')}>Publish to website</button><button class="btn btn-line" onClick=${() => publish('coming')}>Save as coming soon</button></div>
       </div>

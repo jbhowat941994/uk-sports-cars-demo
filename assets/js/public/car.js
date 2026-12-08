@@ -1,4 +1,4 @@
-import { html, useState, useEffect, carName, carUrl, priceText, miles, big, small, srcset, toast, BUSINESS, CATS } from '../lib.js';
+import { html, useState, useEffect, carName, carUrl, priceText, miles, big, small, srcset, toast, BUSINESS, CATS, PORTAL_SITES } from '../lib.js';
 import { useStore, decorated, carBySlug, sortNewest } from '../store.js';
 import { Badges, CarCard, Modal } from './ui.js';
 import { EnquiryForm, ViewingForm } from './forms.js';
@@ -68,6 +68,8 @@ export function CarPage({ slug }) {
     ['Engine', car.engine],
     ['Stock no.', car.stockNo],
   ].filter(([, v]) => v);
+  const showAds = s.settings.showAdvertLinks !== false;
+  const otherAds = Object.entries(car.links || {}).filter(([k, url]) => k !== 'ebay' && url && PORTAL_SITES[k]);
   const share = async () => {
     try {
       if (navigator.share) await navigator.share({ title: car.title, url: location.href });
@@ -109,7 +111,9 @@ export function CarPage({ slug }) {
                     <button class="btn btn-green" onClick=${() => setModal('viewing')}>Book a viewing</button>
                     <a class="btn btn-line" style="color:var(--g800)" href=${'tel:' + BUSINESS.tel}>Call us</a>
                   </div>`}
+              ${!sold && showAds && car.links?.ebay ? html`<a class="btn btn-ebay" href=${car.links.ebay} target="_blank" rel="noopener">See it on eBay ↗</a>` : null}
               <button class="btn btn-ghost btn-sm" onClick=${share}>Share this car</button>
+              ${!sold && showAds && otherAds.length ? html`<p class="also-on">Also advertised on ${otherAds.map(([k, url], i) => html`${i ? ' · ' : ''}<a class="link" href=${url} target="_blank" rel="noopener">${PORTAL_SITES[k].name}</a>`)}</p>` : null}
             </div>
             <ul class="assure">
               <li>54 years of Lotus experience</li>
